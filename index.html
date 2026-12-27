@@ -120,7 +120,7 @@ function menu(html){$('menu').hidden=false;$('menu').innerHTML=html}
 function btn(label,fn,off){const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=fn;$('menu').append(b)}
 function send(){if(room)room.presence({me,inp,host:hostAt||null}).catch(()=>{})}
 const peers=()=>room?room.peers():[];
-const hostPeer=()=>peers().filter(p=>p.presence.host).sort((a,b)=>a.presence.host-b.presence.host)[0];
+const hostPeer=()=>peers().filter(p=>p.presence.host&&(p.sameTab||!p.presence.seen||Date.now()-p.presence.seen<4000)).sort((a,b)=>b.presence.host-a.presence.host)[0];
 function lobby(){
  const h=hostPeer();host=!room||!!(h&&h.sameTab);
  const taken={};for(const p of peers()){const m=p.presence.me;if(m&&!p.sameTab)taken[m.t+'-'+m.i]=1}
@@ -620,7 +620,7 @@ function loop(t){
 reset();controller();requestAnimationFrame(loop);
 function netRoom(){
  const id=Math.random().toString(36).slice(2);let all={},mine={},busy=false,dirty=false;
- const es=new EventSource('/e?id='+id);es.onopen=()=>{all={};all[id]=mine;dirty=true;flush()};es.onmessage=e=>{const m=JSON.parse(e.data);if(m.gone)delete all[m.gone];else if(m.id!==id)all[m.id]=m.p};
+ const es=new EventSource('/e?id='+id);es.onopen=()=>{all={};all[id]=mine;dirty=true;flush()};es.onmessage=e=>{const m=JSON.parse(e.data);if(m.gone)delete all[m.gone];else if(m.id!==id){m.p.seen=Date.now();all[m.id]=m.p}};
  const flush=()=>{if(busy||!dirty)return;busy=true;dirty=false;fetch('/p?id='+id,{method:'POST',body:JSON.stringify(mine)}).finally(()=>{busy=false;flush()})};
  return{presence(p){Object.assign(mine,p);all[id]=mine;dirty=true;flush();return Promise.resolve()},peers:()=>Object.keys(all).sort().map(k=>({peer:k,sameTab:k===id,presence:all[k]}))}
 }
