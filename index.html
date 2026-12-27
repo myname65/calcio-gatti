@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Calcio dei gatti</title>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -104,6 +104,11 @@ header{font-size:10px;line-height:18px;border:2px solid #ffd400;border-radius:0}
 .ranks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.ranks div{display:flex;flex-direction:column;align-items:center;font-size:7px;text-align:center;gap:3px}
 .join2{display:flex;gap:6px;max-width:360px;width:100%}.fr{display:flex;align-items:center;gap:10px;background:#141c4d;border:2px solid #000;border-radius:10px;padding:7px 10px;margin:4px;font-size:9px;width:min(90vw,420px)}.fr small{flex:1;font-size:7px}
 #menu .fr button,#menu .join2 button{width:auto;flex:none}
+#kb{position:fixed;inset:0;z-index:6;background:#0b0d22f2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;padding:6px env(safe-area-inset-right,0px) 6px env(safe-area-inset-left,0px)}#kb[hidden]{display:none}
+#kb small{font-size:9px;color:#9ab}#kbv{font-size:18px;color:#ffd400;min-height:24px;white-space:pre}
+#kb>div:not(#kbv){display:flex;gap:4px;justify-content:center;width:100%}
+#kb button{font:12px 'Press Start 2P',monospace;flex:1;max-width:52px;height:min(44px,13vh);border:2px solid #000;border-radius:8px;background:#fff;color:#141735;padding:0;touch-action:manipulation}
+#kb button[data-k]{max-width:130px;background:#ffc400}
 </style>
 </head>
 <body>
@@ -114,6 +119,7 @@ header{font-size:10px;line-height:18px;border:2px solid #ffd400;border-radius:0}
 <div class="pads" id="bot"></div>
 <div id="menu"></div>
 <div id="win" hidden></div>
+<div id="kb" hidden></div>
 <div id="turn">Gira il telefono in orizzontale per giocare</div>
 <div id="wheel" hidden><p>La tua mossa speciale</p><b>▼</b><div id="disc"></div><p id="won"></p></div>
 <script>
@@ -134,7 +140,18 @@ const sname=(k,i)=>k>=10&&k<=12?(i?['Super scivolata','Tornado','Scivolata lampo
 const HUE=['#667','#ff6a00','#2f9e5b','#8a4fd0','#d9a400','#d9731a','#0e8f9c','#3b6cf6','#e8404f','#b5367a','#557','#279','#c92','#e55','#46c','#777'];
 let an=null,anId=0,anSeen=0,anStart=0,freeze=0,spec=Array(8).fill(0),spec2=Array(8).fill(0),pick=(n,lo,hi)=>[spec[n],spec2[n]].find(v=>v>=lo&&v<=hi)||0,group=v=>v<7?0:v<10?1:v<13?2:3,wheel=0,spun=false,energy=Array(8).fill(0),room=null,me=null,host=true,inp={dx:0,dy:0,n:0,a:''},hostAt=0,view='',remote={},snap=null;
 const esc=t=>String(t).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
-function menu(html){$('menu').hidden=false;$('menu').className='';$('menu').innerHTML=html}
+function menu(html){$('menu').hidden=false;$('menu').className='';$('menu').innerHTML=html;
+ if($('menu').querySelectorAll)$('menu').querySelectorAll('input').forEach(i=>{i.readOnly=true;i.onclick=()=>keyboard(i.id,i.maxLength,i.placeholder)})}
+function keyboard(id,max,title){
+ let v=$(id).value;const code_=id==='cd'||id==='fc';$('kb').hidden=false;
+ const show=()=>{$('kbv').textContent=v+'_';const el=$(id);if(el)el.value=v};
+ $('kb').innerHTML=`<small>${esc(title||'')}</small><div id="kbv"></div>`+['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map(r=>'<div>'+[...r].map(c_=>`<button>${c_}</button>`).join('')+'</div>').join('')+'<div><button data-k="x">⌫</button>'+(code_?'':'<button data-k="s">SPAZIO</button>')+'<button data-k="ok">OK</button></div>';
+ $('kb').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+  if(k==='ok'){$('kb').hidden=true;if(id==='nm'){prof.n=v.trim();save()}return}
+  if(k==='x')v=v.slice(0,-1);else if(v.length<max){const c_=k==='s'?' ':b.textContent;v+=code_||!v||v.endsWith(' ')?c_:c_.toLowerCase()}
+  show()});
+ show()
+}
 function btn(label,fn,off){const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=fn;$('menu').append(b)}
 function send(){if(room)room.presence({me:me&&{t:me.t,i:me.i,n:prof.n,m:prof.m},inp,host:hostAt||null}).catch(()=>{})}
 const peers=()=>room?room.peers():[];
@@ -682,7 +699,7 @@ let friends={},ping=0;
 if(!prof.id){prof.id=Math.random().toString(36).slice(2,8).toUpperCase();save()}
 prof.f=prof.f||{};
 function hello(){if(window.claude||typeof location==='undefined'||!prof.n)return;
- fetch('/f',{method:'POST',body:JSON.stringify({id:prof.id,n:prof.n,r:code,f:Object.keys(prof.f)})}).then(r=>r.json()).then(j=>{friends=j;for(const k in j)prof.f[k]=j[k].n;save();if(view==='friends')list()}).catch(()=>{})}
+ fetch('/f',{method:'POST',body:JSON.stringify({id:prof.id,n:prof.n,r:code,f:Object.keys(prof.f)})}).then(r=>r.json()).then(j=>{const changed=JSON.stringify(j)!==JSON.stringify(friends);friends=j;for(const k in j)prof.f[k]=j[k].n;save();if(view==='friends'&&changed)list()}).catch(()=>{})}
 const myName=()=>{const el=$('nm'),n=(el?el.value:prof.n).trim();if(!n){if(el){el.placeholder='SCRIVI IL NOME!';el.focus()}return false}prof.n=n;save();return true};
 function join(c_){if(!prof.n){home();return}if(room){location.href='/?s='+c_;return}code=c_;room=netRoom();me=null;hostAt=0;view='';send();hello()}
 const newCode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
