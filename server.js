@@ -1,7 +1,7 @@
-const http=require('http'),fs=require('fs'),crypto=require('crypto'),peers={},socks=new Map();
+const http=require('http'),fs=require('fs'),crypto=require('crypto'),rooms=new Map(),all=new Set();
 const types={'index.html':'text/html; charset=utf-8','manifest.json':'application/manifest+json','sw.js':'text/javascript','icon.png':'image/png'};
 function frame(text,op=1){const d=Buffer.from(text),n=d.length,h=n<126?Buffer.from([128|op,n]):n<65536?Buffer.from([128|op,126,n>>8,n&255]):null;return h&&Buffer.concat([h,d])}
-function send(m,from){const f=frame(JSON.stringify(m));if(!f)return;for(const[id,s]of socks)if(id!==from&&(m.gone||s.writableLength<16000))s.write(f)}
+function send(socks,m,from){const f=frame(JSON.stringify(m));if(!f)return;for(const[id,s]of socks)if(id!==from&&(m.gone||s.writableLength<16000))s.write(f)}
 const server=http.createServer((q,r)=>{
  const f=new URL(q.url,'http://x').pathname.slice(1)||'index.html';
  if(!types[f]){r.writeHead(404);return r.end()}
@@ -9,10 +9,12 @@ const server=http.createServer((q,r)=>{
 });
 server.on('upgrade',(q,s)=>{
  const key=q.headers['sec-websocket-key'],id=new URL(q.url,'http://x').searchParams.get('id');
+ const code=new URL(q.url,'http://x').searchParams.get('room')||'';
  if(!key||!id)return s.destroy();
  const accept=crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
  s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
- s.setNoDelay(true);socks.set(id,s);
+ s.setNoDelay(true);if(!rooms.has(code))rooms.set(code,{peers:{},socks:new Map()});
+ const {peers,socks}=rooms.get(code);socks.set(id,s);all.add(s);
  for(const k in peers)s.write(frame(JSON.stringify({id:k,p:peers[k]})));
  let buf=Buffer.alloc(0);
  s.on('data',d=>{
@@ -25,11 +27,11 @@ server.on('upgrade',(q,s)=>{
    buf=buf.subarray(o+4+n);
    if(op===8)return s.end();
    if(op===9)s.write(frame(data,10));
-   if(op===1)try{peers[id]=JSON.parse(data);send({id,p:peers[id]},id)}catch{}
+   if(op===1)try{peers[id]=JSON.parse(data);send(socks,{id,p:peers[id]},id)}catch{}
   }
  });
- const bye=()=>{if(socks.get(id)===s){socks.delete(id);delete peers[id];send({gone:id})}};
+ const bye=()=>{if(socks.get(id)===s){socks.delete(id);delete peers[id];send(socks,{gone:id});if(!socks.size)rooms.delete(code)}all.delete(s)};
  s.on('close',bye);s.on('end',()=>s.end());s.on('error',()=>s.destroy())
 });
-setInterval(()=>{for(const s of socks.values())s.write(Buffer.from([137,0]))},15000);
+setInterval(()=>{for(const s of all)s.write(Buffer.from([137,0]))},15000);
 server.listen(process.env.PORT||3000,()=>console.log('Gioco online sulla porta '+(process.env.PORT||3000)));

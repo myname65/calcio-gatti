@@ -87,6 +87,7 @@ header{font-size:10px;line-height:18px;border:2px solid #ffd400;border-radius:0}
 #win h2{font-size:12px;margin:0;color:#ffd400}#win h1{font-size:22px;margin:0;text-shadow:3px 3px 0 #fff}#win p{margin:0}
 #wc{width:min(80vw,420px);image-rendering:pixelated}#wb{font:12px "Press Start 2P",monospace;padding:10px 20px;background:#ffd400;border:0}
 *{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}.btns button,.stick{-webkit-user-select:none;user-select:none}
+#menu input{font:11px 'Press Start 2P',monospace;text-align:center;max-width:280px;padding:7px}
 </style>
 </head>
 <body>
@@ -119,23 +120,23 @@ let an=null,anId=0,anSeen=0,anStart=0,freeze=0,spec=Array(8).fill(0),spec2=Array
 const esc=t=>String(t).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
 function menu(html){$('menu').hidden=false;$('menu').innerHTML=html}
 function btn(label,fn,off){const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=fn;$('menu').append(b)}
-function send(){if(room)room.presence({me,inp,host:hostAt||null}).catch(()=>{})}
+function send(){if(room)room.presence({me:me&&{t:me.t,i:me.i,n:prof.n,m:prof.m},inp,host:hostAt||null}).catch(()=>{})}
 const peers=()=>room?room.peers():[];
 const hostPeer=()=>peers().filter(p=>p.presence.host&&(p.sameTab||!p.presence.seen||Date.now()-p.presence.seen<4000)).sort((a,b)=>b.presence.host-a.presence.host)[0];
 function lobby(){
  const h=hostPeer();host=!room||!!(h&&h.sameTab);
- const taken={};for(const p of peers()){const m=p.presence.me;if(m&&!p.sameTab)taken[m.t+'-'+m.i]=1}
+ const taken={};for(const p of peers()){const m=p.presence.me;if(m&&!p.sameTab)taken[m.t+'-'+m.i]=m.n||'PRESO'}
  const cu=host?cup:h&&h.presence.s&&h.presence.s.cu;
  const key=JSON.stringify([taken,me,!!h,host,cu,!!room]);if(key===view)return;view=key;
  const card=(t,i)=>{const mine=me&&me.t===t&&me.i===i,busy=taken[t+'-'+i];let img='';const c_=sprite(FUR[(i+t)%4],t,0);if(c_.toDataURL)img=`<img src="${c_.toDataURL()}" alt="">`;
-  return `<button class="card${mine?' mine':''}" data-t="${t}" data-i="${i}" ${busy?'disabled':''}>${img}<span>${ROLE[i]}<small>${mine?'★ TU':busy?'PRESO':'LIBERO'}</small></span></button>`};
- menu(`<h1>SCEGLI IL TUO GATTO</h1><p>${room?'Collegati: '+peers().length:'Giochi da solo contro il computer'}</p><div class="teams">`+[0,1].map(t=>`<div class="team" style="--c:${COL[t]}"><h3>${t?'BLU':'ROSSI'}</h3><div>${[3,1,2,0].map(i=>card(t,i)).join('')}</div></div>`).join('')+'</div>'+(cu?bracket(cu):'')+'<div class="bar" id="bar"></div>');
+  return `<button class="card${mine?' mine':''}" data-t="${t}" data-i="${i}" ${busy?'disabled':''}>${img}<span>${ROLE[i]}<small>${mine?'★ TU':busy?esc(busy):'LIBERO'}</small></span></button>`};
+ menu(`<h1>SCEGLI IL TUO GATTO</h1><p>${badge(prof.m)}</p><p>${room?'STANZA '+code+' · collegati: '+peers().length:'Giochi da solo contro il computer'}</p><div class="teams">`+[0,1].map(t=>`<div class="team" style="--c:${COL[t]}"><h3>${t?'BLU':'ROSSI'}</h3><div>${[3,1,2,0].map(i=>card(t,i)).join('')}</div></div>`).join('')+'</div>'+(cu?bracket(cu):'')+'<div class="bar" id="bar"></div>');
  $('menu').querySelectorAll('.card').forEach(b=>b.onclick=()=>{me={t:+b.dataset.t,i:+b.dataset.i};send();view='';lobby()});
  const add=(label,fn,off)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.onclick=fn;$('bar').append(b)};
  if(!h&&room)add('Crea la partita',()=>{hostAt=Date.now();send()},!me);
- else if(host){if(cup)add('Torna al torneo',next,!me);else{add('Amichevole',()=>play(['Rossi','Blu'],()=>{view=''}),!me);add('Torneo',setup,!me)}}
+ else if(host){if(cup)add('Torna al torneo',next,!me);else{add('Amichevole',()=>(rk=false),0);$('bar').lastChild.onclick=()=>(rk=false,play(['Rossi','Blu'],()=>{view=''}),!me);add('Classificata',()=>{rkAvg=[teamAvg(0),teamAvg(1)];if(!rkAvg[0]||!rkAvg[1])return alert('Classificata: serve almeno un giocatore per squadra');rk=true;play(['Rossi','Blu'],()=>{view=''})},!me);add('Torneo',setup,!me)}}
  else add('Aspetta il fischio dell’arbitro',()=>{},true);
- if(!window.claude&&room)add('Invita amici',()=>{const u=location.href;if(navigator.share)navigator.share({title:'Calcio dei gatti',url:u});else prompt('Copia il link',u)})
+ if(!window.claude&&room){add('Invita amici',invite);add('Esci',()=>location.reload())}
 }
 const pairs=c_=>[[c_.t[0],c_.t[1]],[c_.t[2],c_.t[3]],[c_.r[0],c_.r[1]]];
 function bracket(c_){const nx=c_.r.findIndex(v=>!v);return '<div class="br">'+pairs(c_).map((m,k)=>`<div class="m${k===nx?' now':''}"><small>${k<2?'Semifinale '+(k+1):'FINALE'}</small>`+m.map(n=>`<b class="${n&&c_.r[k]===n?'w':''}">${n?esc(n):'?'}</b>`).join('')+'</div>').join('')+(c_.r[2]?`<p>🏆 ${esc(c_.r[2])}</p>`:'')+'</div>'}
@@ -144,13 +145,13 @@ function play(n,cb){energy.fill(0);an=null;freeze=0;spec=spec.map(()=>Math.floor
 function hud(){$('score').textContent=`${names[0]} ${score[0]} – ${score[1]} ${names[1]}`;$('time').textContent=golden?'Golden gol':half+'° t. '+Math.ceil(left)+' s'}
 function end(){
  on=false;view='';const w=score[0]>score[1]?0:1;
- res={id:Date.now(),t:w,n:names[w],s:score[0]+' - '+score[1],champ:!!cup&&!!cup.r[0]&&!!cup.r[1]};
+ res={id:Date.now(),rk:rk?1:0,a:rkAvg,t:w,n:names[w],s:score[0]+' - '+score[1],champ:!!cup&&!!cup.r[0]&&!!cup.r[1]};
  done(w)
 }
 function winScreen(){
  const el=$('win');
- if(res&&res.id!==resSeen&&!on){resSeen=res.id;el.hidden=false;const col=COL[res.t];
-  el.innerHTML=`<h2>${res.champ?'CAMPIONI DEL TORNEO':'VITTORIA'}</h2><h1 style="color:${col}">${esc(res.n)}</h1><canvas id="wc" width="200" height="70"></canvas><p>${res.s}</p><button id="wb">Continua</button>`;
+ if(res&&res.id!==resSeen&&!on){resSeen=res.id;el.hidden=false;rankUp();const col=COL[res.t];
+  el.innerHTML=`<h2>${res.champ?'CAMPIONI DEL TORNEO':'VITTORIA'}</h2><h1 style="color:${col}">${esc(res.n)}</h1><canvas id="wc" width="200" height="70"></canvas><p>${res.s}</p><p>${rkText}</p><button id="wb">Continua</button>`;
   $('wb').onclick=()=>el.hidden=true;[523,659,784,1047].forEach((f,i)=>tone(f,f,.25,'square',.08,i*.14))}
  if(on||!res){el.hidden=true;return}
  const cv=el.hidden?null:$('wc');if(!cv)return;const g=cv.getContext('2d'),t=performance.now()/1000;g.imageSmoothingEnabled=false;g.clearRect(0,0,200,70);
@@ -169,7 +170,7 @@ function next(){
  menu(`<h1>${m?'TABELLONE':'🏆 '+esc(cup.r[2])}</h1>${bracket(cup)}${m?`<p>${esc(m[0])} = rossi · ${esc(m[1])} = blu</p>`:''}<div class="bar" id="bar"></div>`);
  const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;$('bar').append(b)};
  if(!m)return add('Fine torneo',()=>{cup=null;view=''});
- add('Gioca',()=>play(m,w=>{cup.r[k]=m[w];next()}));
+ add('Gioca',()=>(rk=false)||play(m,w=>{cup.r[k]=m[w];next()}));
  add('Simula',()=>{cup.r[k]=m[Math.random()<.5?0:1];next()});
  add('Cambia ruoli',()=>{view=''});
  add('Annulla torneo',()=>{cup=null;view=''})
@@ -218,7 +219,7 @@ function controller(){
  onkeyup=e=>{if(e.key.startsWith('Arrow')){held[e.key]=0;keyAim()}}
 }
 const r0=Math.round;
-const pack=()=>({on,n:names,s:score,l:Math.ceil(left),ha:half,g:golden,m:msg,b:[r0(ball.x),r0(ball.y),r0(ball.z||0)],c:cats.map(p=>[r0(p.x),r0(p.y),+(p.fx||0).toFixed(1),+(p.fy||0).toFixed(1),p.dpose>0?1:0,p.out?1:0,p.yellow||0,p.h?1:0,p.ax||0,p.ay||0,p.dash>0?1:0,p.spose>0?1:0,p.kpose>0?1:0,p.ppose>0?1:0]),e:energy.map(Math.floor),p:spec,p2:spec2,a:an,res,cu:cup,w:Math.max(0,Math.ceil(wheel)),f:ball.fire?1:0});
+const pack=()=>({ts:r0(performance.now()),o:cats.indexOf(ball.own),st:set?cats.indexOf(set.k):-1,z:freeze>0||wheel>0||pause>0?1:0,rk:rk?1:0,on,n:names,s:score,l:Math.ceil(left),ha:half,g:golden,m:msg,b:[r0(ball.x),r0(ball.y),r0(ball.z||0)],c:cats.map(p=>[r0(p.x),r0(p.y),+(p.fx||0).toFixed(1),+(p.fy||0).toFixed(1),p.dpose>0?1:0,p.out?1:0,p.yellow||0,p.h?1:0,p.ax||0,p.ay||0,p.dash>0?1:0,p.spose>0?1:0,p.kpose>0?1:0,p.ppose>0?1:0]),e:energy.map(Math.floor),p:spec,p2:spec2,a:an,res,cu:cup,w:Math.max(0,Math.ceil(wheel)),f:ball.fire?1:0});
 function unpack(d){
  on=d.on;names=d.n;score=d.s;left=d.l;half=d.ha;golden=d.g;msg=d.m;ball={x:d.b[0],y:d.b[1],z:d.b[2],fire:d.f};energy=d.e||energy;spec=d.p||spec;spec2=d.p2||spec2;an=d.a;res=d.res;wheel=d.w;
  cats=d.c.map((a,k)=>{const t=k>>2,i=k%4;return{x:a[0],y:a[1],fx:a[2],fy:a[3],dpose:a[4],spose:a[11],kpose:a[12],ppose:a[13],out:a[5],yellow:a[6],h:a[7],ax:a[8],ay:a[9],dash:a[10],team:t,i,col:FUR[(i+t)%4]}})
@@ -599,17 +600,32 @@ function animate(t){
  if(u<.1){x.globalAlpha=1-u*10;x.fillStyle='#fff';x.fillRect(-150,100,900,600);x.globalAlpha=1}
  x.restore()
 }
-let lastD=null;
-const near=(a,b)=>a&&Math.hypot(a.x-b.x,a.y-b.y)<150;
+let lastD=null,buf=[],clk=null,pred=null,hist=[],corr=[0,0];
 function receive(d){
- const old=cats,ob=ball;unpack(d);
- cats.forEach((p,i)=>{p.tx=p.x;p.ty=p.y;if(near(old[i],p)){p.x=old[i].x;p.y=old[i].y}});
- ball.tx=ball.x;ball.ty=ball.y;if(near(ob,ball)){ball.x=ob.x;ball.y=ob.y}
+ const n=performance.now(),o=n-d.ts;clk=clk===null||o<clk||o>clk+1000?o:clk+.3;
+ if(buf.length&&d.ts<buf[buf.length-1].ts)buf=[];
+ unpack(d);buf.push({ts:d.ts,c:cats.map(q=>[q.x,q.y]),b:[ball.x,ball.y]});if(buf.length>12)buf.shift();
+ const m=me?me.t*4+me.i:-1,v=cats[m];if(!v){pred=null;return}
+ if(!pred||d.z||d.st===m){pred=[v.x,v.y];hist=[];corr=[0,0];return}
+ const h=[...hist].reverse().find(q=>q[0]<=n-140)||hist[0]||[0,...pred],ex=v.x-h[1],ey=v.y-h[2];
+ if(Math.hypot(ex,ey)>130){pred=[v.x,v.y];hist=[];corr=[0,0]}else corr=[ex,ey]
 }
 function smooth(dt){
- const k=1-Math.exp(-dt*16),mine=me?me.t*4+me.i:-1;
- cats.forEach((p,i)=>{const lead=i===mine?24:0;p.x+=(p.tx+inp.dx*lead-p.x)*k;p.y+=(p.ty+inp.dy*lead-p.y)*k});
- ball.x+=(ball.tx-ball.x)*k;ball.y+=(ball.ty-ball.y)*k
+ const l=buf[buf.length-1],n=performance.now(),rt=n-clk-80;let a=buf[0],b=l;
+ for(let k=buf.length-1;k>0;k--)if(buf[k-1].ts<=rt){a=buf[k-1];b=buf[k];break}
+ const f=Math.max(0,Math.min(1,(rt-a.ts)/((b.ts-a.ts)||1))),mix=(u,v)=>Math.abs(v-u)>150?v:u+(v-u)*f;
+ cats.forEach((q,i)=>{q.x=mix(a.c[i][0],b.c[i][0]);q.y=mix(a.c[i][1],b.c[i][1])});ball.x=mix(a.b[0],b.b[0]);ball.y=mix(a.b[1],b.b[1]);
+ const m=me?me.t*4+me.i:-1,q=cats[m];if(!q||q.out||!pred||lastD.z||lastD.st===m)return;
+ const sp=(q.dash>0?300:230)*.8,w=Math.min(1,dt*5),cx=corr[0]*w,cy=corr[1]*w;
+ pred=[Math.max(18,Math.min(W-18,pred[0]+inp.dx*sp*dt+cx)),Math.max(18,Math.min(H-18,pred[1]+inp.dy*sp*dt+cy))];
+ corr=[corr[0]-cx,corr[1]-cy];for(const h of hist){h[1]+=cx;h[2]+=cy}
+ hist.push([n,...pred]);if(hist.length>60)hist.shift();
+ q.x=pred[0];q.y=pred[1];if(inp.dx||inp.dy){q.fx=inp.dx;q.fy=inp.dy}
+ if(lastD.o===m){ball.x=q.x+q.fx*19;ball.y=q.y+q.fy*19}
+}
+function names_(){
+ if(!on||!room)return;x.setTransform(1,0,0,1,0,0);x.font='7px monospace';x.textAlign='center';
+ for(const q of peers()){const m=q.presence.me,c_=m&&m.n&&cats[m.t*4+m.i];if(!c_||c_.out)continue;x.save();x.translate(12+(900-c_.y)*K,8+c_.x*K);if(me&&me.t)x.rotate(Math.PI);x.fillStyle='#000';x.fillText(m.n,1,15);x.fillStyle='#fff';x.fillText(m.n,0,14);x.restore()}
 }
 function loop(t){
  const dt=Math.min((t-last)/1000,.033);last=t;
@@ -617,10 +633,10 @@ function loop(t){
  if(host){
   if(on){humans();if(wheel>0){wheel-=dt;pads.forEach(p=>p.kick=0)}else if(freeze>0)freeze-=dt;else step(dt)}
   if(room&&hostAt)room.presence({s:pack()}).catch(()=>{});
-  if(on)$('menu').hidden=true;else if(view!=='cup'&&view!=='setup')lobby()
+  if(on)$('menu').hidden=true;else if(view!=='cup'&&view!=='setup'&&view!=='home')lobby()
  }else{
   const d=h&&h.presence.s;if(d&&d.c.length===8){if(d!==lastD){lastD=d;receive(d)}smooth(dt)}else on=false;
-  if(on){$('menu').hidden=true;view=''}else lobby()
+  if(on){$('menu').hidden=true;view=''}else if(view!=='home')lobby()
  }
  winScreen();
  c.style.transform=me&&me.t?'rotate(180deg)':'';
@@ -630,21 +646,44 @@ function loop(t){
   setTimeout(()=>$('won').textContent=mk2?'🌈 '+sname(mk,me.i)+' + '+sname(mk2,me.i)+' 👑':mk?sname(mk,me.i)+'!':'Niente mossa speciale',3600)}
  if(!show)spun=false;
  buttons();
- const e=me?Math.floor(energy[me.t*4+me.i]):0;[...($('en').children||[])].forEach((b,k)=>b.className=k<e?'f':'');if(cats.length){hud();draw();x.setTransform(.4,0,0,.4,0,0);animate(t);sounds()}
+ const e=me?Math.floor(energy[me.t*4+me.i]):0;[...($('en').children||[])].forEach((b,k)=>b.className=k<e?'f':'');if(cats.length){hud();draw();names_();x.setTransform(.4,0,0,.4,0,0);animate(t);sounds()}
  requestAnimationFrame(loop)
 }
 reset();controller();requestAnimationFrame(loop);
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let prof={n:'',m:450,w:0,l:0,last:0},code='',rk=false,rkAvg=[600,600],rkText='';
+try{Object.assign(prof,JSON.parse(store('gatti')||'{}'))}catch(e){}
+const save=()=>store('gatti',JSON.stringify(prof));
+const TIERS=[['Bronzo','#c07a45'],['Argento','#c9d1d9'],['Oro','#ffd400'],['Platino','#7df9ff'],['Diamante','#4d8dff'],['Campione','#b46bff'],['Grande Campione','#ff4d5e'],['Leggenda Felina','#fff']];
+function rank(m){const t=Math.max(0,Math.min(7,Math.floor((m-300)/150))),d=Math.max(0,Math.min(2,Math.floor((m-300-t*150)/50)));return{n:TIERS[t][0]+(t<7?' '+['I','II','III'][d]:''),c:TIERS[t][1]}}
+const badge=m=>`<span style="color:${rank(m).c}">◆ ${rank(m).n}</span>`;
+function home(){
+ view='home';const inv=(new URLSearchParams(location.search||'').get('s')||'').toUpperCase();
+ menu(`<h1>CALCIO DEI GATTI</h1><p>${badge(prof.m)} · ${prof.m} punti · ${prof.w} V ${prof.l} P</p><input id="nm" maxlength="10" placeholder="Il tuo nome" value="${esc(prof.n)}"><input id="cd" maxlength="4" placeholder="Codice stanza" value="${esc(inv)}" autocapitalize="characters"><div class="bar" id="bar"></div>`);
+ const go=c_=>{const n=$('nm').value.trim();if(!n){$('nm').placeholder='Scrivi il nome!';return}prof.n=n;save();code=c_;room=netRoom();me=null;hostAt=0;view='';send()};
+ const add=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;$('bar').append(b)};
+ add('Crea stanza',()=>go(Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('')));
+ add('Entra col codice',()=>{const c_=$('cd').value.trim().toUpperCase();if(c_.length===4)go(c_);else $('cd').placeholder='4 lettere!'})
+}
+function invite(){const u=location.origin+'/?s='+code;if(navigator.share)navigator.share({title:'Calcio dei gatti',text:prof.n+' ti invita. Codice stanza: '+code,url:u}).catch(()=>{});else prompt('Copia il link',u)}
+const teamAvg=t=>{const a=peers().map(q=>q.presence.me).filter(m=>m&&m.t===t);return a.length?a.reduce((x_,m)=>x_+(m.m||600),0)/a.length:0};
+function rankUp(){
+ rkText='';if(!res.rk||!me||res.id===prof.last)return;
+ const mine=res.a[me.t],opp=res.a[1-me.t],won=res.t===me.t,exp=1/(1+10**((opp-mine)/400)),d=Math.round((prof.w+prof.l<5?60:30)*((won?1:0)-exp)),old=rank(prof.m).n;
+ prof.m=Math.max(300,prof.m+d);prof[won?'w':'l']++;prof.last=res.id;save();send();
+ rkText=`${d>=0?'+':''}${d} punti · ${badge(prof.m)}${rank(prof.m).n!==old?(won?' ▲ PROMOSSO!':' ▼ retrocesso'):''}`
+}
 function netRoom(){
  const id=Math.random().toString(36).slice(2);let all={},mine={},dirty=false,ws;
  const flush=()=>{if(!dirty||!ws||ws.readyState!==1||ws.bufferedAmount>6000)return;dirty=false;ws.send(JSON.stringify(mine))};
- const open=()=>{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?id='+id);
+ const open=()=>{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?id='+id+'&room='+code);
   ws.onopen=()=>{all={};all[id]=mine;dirty=true;flush()};
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.gone)delete all[m.gone];else if(m.id!==id){m.p.seen=Date.now();all[m.id]=m.p}};
   ws.onclose=()=>setTimeout(open,1000)};
- open();setInterval(flush,40);
+ open();setInterval(flush,33);
  return{presence(p){Object.assign(mine,p);all[id]=mine;dirty=true;if(!p.s)flush();return Promise.resolve()},peers:()=>Object.keys(all).sort().map(k=>({peer:k,sameTab:k===id,presence:all[k]}))}
 }
-if(!window.claude&&typeof location!=='undefined'&&location.protocol.startsWith('http')){room=netRoom();send()}
+if(!window.claude&&typeof location!=='undefined'&&location.protocol.startsWith('http'))home();
 if(window.claude)claude.use('room').then(r=>{if(r){room=r;view='';send()}});
 </script>
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js')</script>
