@@ -314,7 +314,7 @@ function touch(p,free){
 function foul(a,b){
  a.cool=3;a.yellow=(a.yellow||0)+(Math.random()<.4?1:0);
  if(a.yellow>1){a.out=true;a.x=a.y=-99;a.h=null}
- const pen=inArea(b.x,b.y,a.team);
+ const pen=inArea(b.x,b.y,1-a.team);
  restart(pen?'Rigore':a.out?'Rosso! Punizione':'Fallo',b.team,pen?300:b.x,pen?(b.team?H-90:90):b.y,pen?'pen':0)
 }
 function step(dt){
