@@ -1,7 +1,7 @@
 const http=require('http'),fs=require('fs'),crypto=require('crypto'),rooms=new Map(),all=new Set();
 const types={'index.html':'text/html; charset=utf-8','manifest.json':'application/manifest+json','sw.js':'text/javascript','icon.png':'image/png'};
 function frame(text,op=1){const d=Buffer.from(text),n=d.length,h=n<126?Buffer.from([128|op,n]):n<65536?Buffer.from([128|op,126,n>>8,n&255]):null;return h&&Buffer.concat([h,d])}
-function send(socks,m,from){const f=frame(JSON.stringify(m));if(!f)return;for(const[id,s]of socks)if(id!==from&&(m.gone||s.writableLength<16000))s.write(f)}
+function send(socks,m,from){const f=frame(JSON.stringify(m));if(!f)return;for(const[id,s]of socks)if(id!==from&&(m.gone||s.writableLength<(m.p&&m.p.s?3000:16000)))s.write(f)}
 const users=new Map();
 const server=http.createServer((q,r)=>{
  if(q.method==='POST'&&q.url==='/f'){let b='';q.on('data',d=>{b+=d;if(b.length>2000)q.destroy()});return q.on('end',()=>{const out={};try{const m=JSON.parse(b);if(users.size<5000)users.set(String(m.id),{n:String(m.n).slice(0,10),r:String(m.r||'').slice(0,4),t:Date.now()});for(const k of m.f.slice(0,50)){const u=users.get(k);if(u)out[k]={n:u.n,r:u.r,on:Date.now()-u.t<12000}}}catch{}r.end(JSON.stringify(out))})}
