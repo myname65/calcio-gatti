@@ -645,9 +645,9 @@ function draw(){
  for(const px of[200,400])for(const py of[10,H-10])circle(px,py,9,'#fff');
  if(ball.fire===1){emit(ball.x,ball.y,'#ff2a00',5,150);emit(ball.x,ball.y,'#fff',2,40)}
  if(ball.fire||spShot&&!ball.own){emit(ball.x,ball.y,HUE[ball.fire||1],4,90);emit(ball.x,ball.y,'#ffe14d',2,50)}
+ const mine=me&&cats[me.t*4+me.i];if(mine&&!mine.out){x.strokeStyle=Math.floor(last/200)&1?'#fff':'#ffd400';x.lineWidth=5;x.strokeRect(mine.x-27,mine.y-27,54,54)}
  [...cats].sort((a,b)=>a.x-b.x).forEach(p=>{if(p.out)return;circle(p.x+14,p.y,13,'#0004');if(p.dash>0){emit(p.x,p.y,'#7df9ff',2,30)}if(p.dive>0)emit(p.x,p.y,'#fff',2,60);const hop=cheer&&an&&an.k==='gol'&&p.team===an.t?Math.abs(Math.sin(last/110+p.i))*34*(me&&me.t?-1:1):0;p.joy=hop>0;p.x-=hop;drawCat(p);p.x+=hop;if(p.yellow){x.fillStyle='#ffd400';x.fillRect(p.x+13,p.y-24,7,10)}});
  parts=parts.filter(q=>(q.l-=dt)>0);for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;x.fillStyle=q.c;x.fillRect(q.x,q.y,q.l>.4?8:5,q.l>.4?8:5)}
- const mine=me&&cats[me.t*4+me.i];if(mine&&!mine.out){x.strokeStyle=Math.floor(last/200)&1?'#fff':'#ffd400';x.lineWidth=5;x.strokeRect(mine.x-22,mine.y-22,44,44)}
  // la palla è un gomitolo
  circle(ball.x,ball.y,6,'#0004');
  const bx=ball.x-(ball.z||0)*.6*(me&&me.t?-1:1),by=ball.y;
@@ -1131,7 +1131,7 @@ function home(){
  view='home';const inv=(new URLSearchParams(location.search||'').get('s')||'').toUpperCase();
  menu(`<div class="stars"></div><div class="prof">${icon(prof.m,44)}<div><input id="nm" maxlength="10" placeholder="IL TUO NOME" value="${esc(prof.n)}"><small>${rank(prof.m).n}<br>🏆 ${prof.m} · ${prof.w}V ${prof.l}P</small></div></div>
  <div class="side"><button id="bf">👥 AMICI</button><button id="bg">🏅 GRADI</button><button id="bs">🛒 SHOP 🪙${prof.c||0}</button></div>
- <div class="hero"><img id="hero" alt=""><h1>CALCIO<br>DEI GATTI</h1><small>v2</small></div>
+ <div class="hero"><img id="hero" alt=""><h1>CALCIO<br>DEI GATTI</h1><small>v3</small></div>
  <div class="join"><input id="cd" maxlength="4" placeholder="CODICE" value="${esc(inv)}" autocapitalize="characters"><button id="bj">ENTRA</button></div>
  <div class="play"><button id="br">CLASSIFICATA</button><button id="ba">AMICHEVOLE</button></div>`);
  $('menu').className='home';let hf=0;const anim_=()=>{const el=$('hero');if(!el||view!=='home')return;hf++;const joy=hf%40>30,im=rig(FUR[0],0,'f',joy?'joy':'idle',joy?hf&1:hf&7);if(im.toDataURL){el.src=im.toDataURL();setTimeout(anim_,160)}};anim_();
