@@ -414,7 +414,7 @@ function step(dt){
   if(h&&h.kick>0&&(h.act==='shot'||h.act==='super')&&!p.gk&&!set&&!ball.own&&ball.lob&&ball.vz<0&&ball.z>14&&ball.z<80&&dist(p)<46&&!(p.cool>0)){
    h.kick=0;if(!touch(p))return;const gy=p.team?H:0;p.bike=.6;p.kpose=.6;p.fx=0;p.fy=d;
    shoot(p,h.ax||h.ay?ball.x+h.ax*300:300+(Math.random()-.5)*150,h.ax||h.ay?ball.y+h.ay*300:gy,760);ball.vz=0;ball.z=22;p.cool=.8;continue}
-  if(h&&h.kick>.17&&h.act==='shot'&&!ball.own&&lastT!==p.team&&Math.hypot(ball.vx,ball.vy)>380&&dist(p)<36&&ball.z<40){ball.fire=0;ball.vx*=-.35;ball.vy*=-.35;h.kick=0;p.kpose=.45;lastT=p.team;p.cool=.4;msg='';an={k:'parata',id:++anId,c:p.col,t:p.team};freeze=.9}
+  if(h&&h.kick>.17&&h.act==='shot'&&!ball.own&&lastT!==p.team&&Math.hypot(ball.vx,ball.vy)>380&&dist(p)<36&&ball.z<40){ball.fire=0;h.kick=0;if(!take(p))return;ball.z=ball.vz=ball.vx=ball.vy=0;p.kpose=.45;msg='';an={k:'parata',id:++anId,c:p.col,t:p.team};freeze=.9}
   const vx=ball.vx,vy=ball.vy;
   const cpuDive=p.gk&&!h&&inArea(ball.x,ball.y,1-p.team)&&vy*-d>300&&Math.abs(ball.y-p.y)<120&&Math.abs(ball.x-p.x)>30&&Math.abs(ball.x-p.x)<110;
   if(p.gk&&!set&&!(p.cool>0)&&(cpuDive||h&&h.kick>0&&h.act==='slide')){
