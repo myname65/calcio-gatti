@@ -188,7 +188,7 @@ function lobby(){
 const pairs=c_=>[[c_.t[0],c_.t[1]],[c_.t[2],c_.t[3]],[c_.r[0],c_.r[1]]];
 function bracket(c_){const nx=c_.r.findIndex(v=>!v);return '<div class="br">'+pairs(c_).map((m,k)=>`<div class="m${k===nx?' now':''}"><small>${k<2?'Semifinale '+(k+1):'FINALE'}</small>`+m.map(n=>`<b class="${n&&c_.r[k]===n?'w':''}">${n?esc(n):'?'}</b>`).join('')+'</div>').join('')+(c_.r[2]?`<p>🏆 ${esc(c_.r[2])}</p>`:'')+'</div>'}
 function play(n,cb){energy.fill(0);ss.fill(0);red.fill(0);boost.fill(0);HL=30;an=null;freeze=0;spec=spec.map(()=>Math.floor(Math.random()*31));spec=spec.map((v,n)=>n%4===0&&Math.random()<.55?[10,11,12,26,27,28][Math.floor(Math.random()*6)]:v);spec2=spec2.map(()=>0);
- spec.forEach((v,n)=>{if(Math.random()<.08){const a=n%4===0&&Math.random()<.7?10+Math.floor(Math.random()*3):1+Math.floor(Math.random()*15);let b;do b=1+Math.floor(Math.random()*15);while(group(b)===group(a));spec[n]=a;spec2[n]=b;if(Math.random()<.25){let q=1+Math.floor(Math.random()*5);if(n%4===0&&q===3)q=4;if(n%4&&q===4)q=3;const r=[[7,3],[1,6],[10,3],[10,3],[13,3]][q-1];ss[n]=q;spec[n]=r[0]+Math.floor(Math.random()*r[1]);spec2[n]=0}}});wheel=9;names=n;done=cb;pads=[];remote={};score=[0,0];left=60;half=1;golden=false;pause=0;cats=[];kickoff(0);on=true}
+ spec.forEach((v,n)=>{if(Math.random()<.08){const a=n%4===0&&Math.random()<.7?10+Math.floor(Math.random()*3):1+Math.floor(Math.random()*15);let b;do b=1+Math.floor(Math.random()*15);while(group(b)===group(a));spec[n]=a;spec2[n]=b;if(Math.random()<.25){let q=1+Math.floor(Math.random()*5);if(n%4===0&&q===3)q=4;if(n%4&&q===4)q=3;const r=[[7,3],[1,6],[10,3],[10,3],[13,3]][q-1];ss[n]=q;spec[n]=r[0]+Math.floor(Math.random()*r[1]);spec2[n]=0}}});wheel=9;names=n;done=cb;pads=[];remote={};score=[0,0];left=60;half=1;golden=false;pause=0;cats=[];kickoff(0);on=true;A.pend.splice(0).forEach(f=>f())}
 function hud(){$('score').textContent=`${names[0]} ${score[0]} – ${score[1]} ${names[1]}`;$('time').textContent=golden?'Golden gol':half+'° t. '+Math.ceil(left)+' s'}
 function end(){
  on=false;view='';const w=score[0]>score[1]?0:1;
@@ -1008,7 +1008,7 @@ function loop(t){
  requestAnimationFrame(loop)
 }
 // pannello admin
-const A={en:0,fast:0,pow:0,stop:0,ok:0,wall:0,mag:0,to:-1,bot:{}};
+const A={en:0,fast:0,pow:0,stop:0,ok:0,wall:0,mag:0,to:-1,bot:{},pend:[]};
 const isMine=p=>!!me&&p.team===me.t&&p.i===me.i;
 function wheel2(sp){const w=$('w2'),d=$('d2');w.hidden=false;$('won2').textContent='';d.style.transition='none';d.style.transform='';void d.offsetWidth;d.style.transition='';d.style.transform=`rotate(${sp?1800-315:1800-135}deg)`;setTimeout(()=>$('won2').textContent=sp?'Spirito guerriero!':'2 mosse speciali!',2700)}
 function adminUI(){
@@ -1025,10 +1025,12 @@ function adminUI(){
  const live=fn=>()=>{if(!on||!host)return alert('Funziona solo durante una partita creata da te');fn()};
  const toggle=(to,label,k)=>{const b=add(to,label+(A[k]?': SÌ':': NO'),()=>{A[k]=A[k]?0:1;b.textContent=label+(A[k]?': SÌ':': NO')})};
  const goal=t=>live(()=>{set=null;msg='';pause=freeze=wheel=0;an=null;ball={x:215,y:t?H-4:4,vx:0,vy:t?300:-300,z:0,vz:0};close()});
- const give=v=>live(()=>{if(!me)return;const n=A.to<0?me.t*4+me.i:A.to;spec[n]=v;spec2[n]=0;ss[n]=0;energy[n]=10;A.bot[n]=1;close()});
+ const fresh=()=>{if(view==='home')home()};
+  const later=fn=>()=>{if(on)return live(fn)();A.pend.push(fn);alert('Fatto! Vale dalla prossima partita')};
+  const give=v=>later(()=>{if(!me)return;const n=A.to<0?me.t*4+me.i:A.to;spec[n]=v;spec2[n]=0;ss[n]=0;energy[n]=10;A.bot[n]=1;close()});
  function panel(){
   box.innerHTML='';add(box,'✕ CHIUDI',close);
-  let d=row('Poteri');toggle(d,'Energia infinita','en');toggle(d,'Super velocità','fast');toggle(d,'Super tiro','pow');toggle(d,'Blocca bot','stop');toggle(d,'Portiere imbattibile','wall');toggle(d,'Palla magnete','mag');add(d,'+1000 monete',()=>{prof.c=(prof.c||0)+1000;save();view=''});add(d,'Sblocca tutte le skin',()=>{prof.own=SK.map((k,j)=>j);save()});
+  let d=row('Poteri');toggle(d,'Energia infinita','en');toggle(d,'Super velocità','fast');toggle(d,'Super tiro','pow');toggle(d,'Blocca bot','stop');toggle(d,'Portiere imbattibile','wall');toggle(d,'Palla magnete','mag');add(d,'+1000 monete',()=>{prof.c=(prof.c||0)+1000;save();fresh()});add(d,'Sblocca tutte le skin',()=>{prof.own=SK.map((k,j)=>j);save();fresh()});
   d=row('Partita');
   for(const t of[0,1]){const n=t?'Blu':'Rossi';add(d,'+1 '+n,live(()=>score[t]++));add(d,'-1 '+n,live(()=>score[t]=Math.max(0,score[t]-1)));add(d,'Gol '+n,goal(t))}
   add(d,'+30 secondi',live(()=>left+=30));add(d,'-30 secondi',live(()=>left=Math.max(1,left-30)));add(d,'Fine partita',live(()=>{golden=false;half=2;left=0;set=null;pause=0;end();close()}));
@@ -1041,9 +1043,9 @@ function adminUI(){
   d=row('Dai una mossa speciale');
   for(let v=1;v<31;v++){const i=me?me.i:1;add(d,sname(v,i),give(v))}
   d=row('Mossa spirito (barra rossa piena)');
-  for(let q=1;q<6;q++)add(d,'Spirito '+q,live(()=>{if(!me)return;const n=A.to<0?me.t*4+me.i:A.to,i=n%4;ss[n]=i===0&&q===3?4:i&&q===4?3:q;A.bot[n]=1;red[n]=1;energy[n]=10;close()}));
+  for(let q=1;q<6;q++)add(d,'Spirito '+q,later(()=>{if(!me)return;const n=A.to<0?me.t*4+me.i:A.to,i=n%4;ss[n]=i===0&&q===3?4:i&&q===4?3:q;A.bot[n]=1;red[n]=1;energy[n]=10;close()}));
   d=row('Classificata');
-  add(d,'+100 punti',()=>{prof.m+=100;save();view=''});add(d,'-100 punti',()=>{prof.m=Math.max(0,prof.m-100);save();view=''});
+  add(d,'+100 punti',()=>{prof.m+=100;save();fresh()});add(d,'-100 punti',()=>{prof.m=Math.max(0,prof.m-100);save();fresh()});
  }
  function login(){
   box.innerHTML='<p>Codice admin</p><input id="adc" maxlength="14" readonly style="font-size:18px;text-align:center;padding:8px"><br><br>';
