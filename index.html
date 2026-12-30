@@ -393,12 +393,12 @@ function step(dt){
  }
  const dist=p=>Math.hypot(p.x-ball.x,p.y-ball.y);
  if(!set&&!ball.own)for(const p of cats){if(p.out||ball.own)continue;if(p.gk&&has(p,'wall')&&Math.abs(ball.y-(p.team?0:H))<130){ball.x=p.x;ball.y=p.y;take(p)}else if(has(p,'mag')&&Math.hypot(ball.x-p.x,ball.y-p.y)<150)take(p)}
- if(!set)for(const p of cats){const n=p.team*4+p.i;if(!A.bot[n]||p.h||p.out||ball.own!==p)continue;if(ss[n]){spirit(p);continue}const v=base(spec[n]);if(v&&v<10&&energy[n]>=10&&Math.abs((p.team?H:0)-p.y)<480){p.h={c:v<7?'shot':'pass',ax:0,ay:0};play_(p,'super');p.h=null}}
+ if(!set)for(const p of cats){const n=p.team*4+p.i;if(!A.bot[n]||p.h||p.out||ball.own!==p||A.stop||A.stop2&&!p.gk)continue;if(ss[n]){spirit(p);continue}const v=base(spec[n]);if(v&&v<10&&energy[n]>=10&&Math.abs((p.team?H:0)-p.y)<480){p.h={c:v<7?'shot':'pass',ax:0,ay:0};play_(p,'super');p.h=null}}
  const chaser=[0,1].map(t=>cats.filter(p=>p.team===t&&!p.gk&&!p.h&&!p.out&&!(ball.own&&ball.own.team===t)).sort((a,b)=>dist(a)-dist(b))[0]);
  for(const p of cats){
   if(p.out||set&&(set.pen||p===set.k))continue;
   const h=p.h,d=dirOf(p.team);p.cool-=dt;
-  if(A.stop&&!h&&!set)continue;
+  if((A.stop||A.stop2&&!p.gk)&&!h&&!set)continue;
   let dx=0,dy=0,sp=140;
   if(h){
    dx=h.dx;dy=h.dy;sp=230;
@@ -1110,7 +1110,7 @@ function adminUI(){
   if(room&&!me&&!host)return remote_();
   box.innerHTML='';add(box,'✕ CHIUDI',close);add(box,'👥 GIOCATORI E SOLDI',()=>playersUI(box,panel));
   let d=row('👑 Spirito ADMIN: AXIOM');add(d,GOD<0?'Attiva su di me':'Disattiva',()=>{if(GOD>=0){GOD=-1}else if(me){GOD=me.t*4+me.i}else return alert('Entra prima in una partita');close()});add(d,'▶ Guarda il video',godVideo);
-  d=row('Poteri');toggle(d,'Energia infinita','en');toggle(d,'Super velocità','fast');toggle(d,'Super tiro','pow');toggle(d,'Blocca bot','stop');toggle(d,'Portiere imbattibile','wall');toggle(d,'Palla magnete','mag');add(d,'+1000 monete',()=>{prof.c=(prof.c||0)+1000;save();fresh()});add(d,'Sblocca tutte le skin',()=>{prof.own=SK.map((k,j)=>j);prof.ot=TRAILS.map((t,j)=>j);save();fresh()});
+  d=row('Poteri');toggle(d,'Energia infinita','en');toggle(d,'Super velocità','fast');toggle(d,'Super tiro','pow');toggle(d,'Blocca tutti i bot','stop');toggle(d,'Blocca bot (portieri liberi)','stop2');toggle(d,'Portiere imbattibile','wall');toggle(d,'Palla magnete','mag');add(d,'+1000 monete',()=>{prof.c=(prof.c||0)+1000;save();fresh()});add(d,'Sblocca tutte le skin',()=>{prof.own=SK.map((k,j)=>j);prof.ot=TRAILS.map((t,j)=>j);save();fresh()});
   d=row('Partita');
   for(const t of[0,1]){const n=t?'Blu':'Rossi';add(d,'+1 '+n,live(()=>score[t]++));add(d,'-1 '+n,live(()=>score[t]=Math.max(0,score[t]-1)));add(d,'Gol '+n,goal(t))}
   add(d,'+30 secondi',live(()=>left+=30));add(d,'-30 secondi',live(()=>left=Math.max(1,left-30)));add(d,'Fine partita',live(()=>{golden=false;half=2;left=0;set=null;pause=0;end();close()}));
@@ -1458,10 +1458,19 @@ function crownPx(){if(CRW)return CRW;const c_=document.createElement('canvas');c
  return CRW=c_}
 /* effetti imperiali sul pallone, sul campo normale */
 function ballFX(){const now=performance.now();
- if(an&&an.k==='dio'&&an.id!==fxId_){fxId_=an.id;BFX={m:an.g,t0:now+ADUR,dur:6000};TR=[]}
- if(!on){BFX=null;TR=[];return}
- if(!BFX||now<BFX.t0)return;const age=now-BFX.t0;if(age>BFX.dur){BFX=null;TR=[];return}
- const T=now/1000,fade=Math.min(1,(BFX.dur-age)/900),m=BFX.m,flip=me&&me.t?-1:1;
+ if(an&&an.k==='dio'&&an.id!==fxId_){fxId_=an.id;BFX={id:an.id,m:an.g,who:an.who,t0:0,dur:6000};TR=[]}
+ const stop=()=>{BFX=null;TR=[]};
+ if(!on)return stop();
+ if(!BFX)return;
+ /* qualsiasi evento nuovo (gol, parata, fuori) chiude la mossa */
+ if(an&&an.id!==BFX.id){if(host&&an.k==='gol'){spShot=null;ball.fire=ball.zz=0}return stop()}
+ if(host?freeze>0:!!(lastD&&lastD.z))return;
+ if(!BFX.t0){BFX.t0=now;BFX.at=[ball.x,ball.y,now]}
+ const age=now-BFX.t0,own=host?cats.indexOf(ball.own):lastD?lastD.o:-1,m=BFX.m;
+ if(Math.hypot(ball.x-BFX.at[0],ball.y-BFX.at[1])>4)BFX.at=[ball.x,ball.y,now];
+ const over=msg||age>BFX.dur||(m==='shot'||m==='pass'?age>150&&(own>=0||now-BFX.at[2]>400):age>(m==='drib'?2000:1500)||age>150&&own!==BFX.who);
+ if(over)return stop();
+ const T=now/1000,fade=1,flip=me&&me.t?-1:1;
  const bx=ball.x-(ball.z||0)*.6*flip,by=ball.y,last_=TR[TR.length-1];
  if(last_&&Math.hypot(bx-last_[0],by-last_[1])>130)TR=[];TR.push([bx,by]);if(TR.length>34)TR.shift();
  x.save();x.setTransform(0,3*K,-3*K,0,3*(900*K+12),24);x.lineCap='round';x.lineJoin='round';
