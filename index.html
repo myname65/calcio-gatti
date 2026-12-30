@@ -370,8 +370,8 @@ function step(dt){
   const k=ball.fire,t=ball.age+=dt;
   if(k===8){if(t>.3&&!ball.z)ball.fire=0}else{
    if(k<7){
-    const Z=k===1&&ball.zz,T=ball.T,v=Z?1150:k===1?900:k===3?480:600,dx=T.x-T.sx,dy=T.y-T.sy,L=Math.hypot(dx,dy)||1,u=t*v/L,c=Math.min(u,1);
-    const off_=Z?(Math.abs((c*9+.25)%1-.5)*4-1)*45:k===2?Math.sin(Math.PI*c)*150:k===3?Math.sin(c*19)*55*Math.sin(Math.PI*c):k===4?(c<.5?c:1-c)*300:k===5?(c<.25?c:c<.75?.5-c:c-1)*560:k===6?Math.sin(6.283*c)*140:0;
+    const Z=k===1&&ball.zz,T=ball.T,v=Z?720:k===1?900:k===3?480:600,dx=T.x-T.sx,dy=T.y-T.sy,L=Math.hypot(dx,dy)||1,u=t*v/L,c=Math.min(u,1);
+    const off_=Z?(Math.abs((c*5+.25)%1-.5)*4-1)*24:k===2?Math.sin(Math.PI*c)*150:k===3?Math.sin(c*19)*55*Math.sin(Math.PI*c):k===4?(c<.5?c:1-c)*300:k===5?(c<.25?c:c<.75?.5-c:c-1)*560:k===6?Math.sin(6.283*c)*140:0;
     const am=off_*Math.min(1,L/400),wx=Math.max(12,Math.min(W-12,T.sx+dx*u-dy/L*am)),wy=T.sy+dy*u+dx/L*am;
     ball.vx=(wx-ball.x)/dt;ball.vy=(wy-ball.y)/dt;if(u>=1){ball.vx=dx/L*v;ball.vy=dy/L*v;ball.fire=0}
    }else{ball.vx=Math.cos(ball.a)*900;ball.vy=Math.sin(ball.a)*900;if(t>1.6)ball.fire=0}
@@ -475,7 +475,7 @@ function step(dt){
    if(h){if(h.kick>0&&h.act!=='slide'){play_(p,h.act);h.kick=0}}
    else if(p.gk){if(p.hold>.8)play_(p,'lob')}
    else botBall(p,d);
-  }else if(!ball.own&&(!ball.fire||ball.fire>6&&p.team===lastT||p.gk&&ball.save)&&dist(p)<24&&ball.z<=28&&!(p.cool>0)){if(!take(p))return}
+  }else if(!ball.own&&(!ball.fire||ball.fire>6&&p.team===lastT||p.gk&&ball.save||ball.zz&&p.h&&p.team!==lastT)&&dist(p)<28&&ball.z<=28&&!(p.cool>0)){if(!take(p))return}
  }
  for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const a=cats[i],b=cats[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;if(!a.out&&!b.out&&d<22){const k=(22-d)/2/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k;}}
  hud();if(set)return;
@@ -643,7 +643,7 @@ function draw(){
  for(let i=0;i<(cheer?160:14);i++){const a=Math.random()*360&~1;x.fillStyle=rnd(FANS);x.fillRect(a,Math.random()<.5?Math.random()*6&~1:233+(Math.random()*6&~1),2,2)}
  x.setTransform(0,3*K,-3*K,0,3*(900*K+12+sx),3*(8+sy));
  for(const px of[200,400])for(const py of[10,H-10])circle(px,py,9,'#fff');
- if(ball.fire===1){emit(ball.x,ball.y,'#ff2a00',5,150);emit(ball.x,ball.y,'#fff',2,40)}
+ if(ball.fire===1&&!ball.zz){emit(ball.x,ball.y,'#ff2a00',5,150);emit(ball.x,ball.y,'#fff',2,40)}
  if(!(ball.fire&&ball.nk>15)&&(ball.fire||spShot&&!ball.own)){emit(ball.x,ball.y,HUE[ball.fire||1],4,90);emit(ball.x,ball.y,'#ffe14d',2,50)}
  const mine=me&&cats[me.t*4+me.i];if(mine&&!mine.out){x.strokeStyle=Math.floor(last/200)&1?'#fff':'#ffd400';x.lineWidth=5;x.strokeRect(mine.x-27,mine.y-27,54,54)}
  [...cats].sort((a,b)=>a.x-b.x).forEach(p=>{if(p.out)return;circle(p.x+14,p.y,13,'#0004');if(p.dash>0){emit(p.x,p.y,'#7df9ff',2,30)}if(p.dive>0)emit(p.x,p.y,'#fff',2,60);const hop=cheer&&an&&an.k==='gol'&&p.team===an.t?Math.abs(Math.sin(last/110+p.i))*34*(me&&me.t?-1:1):0;p.joy=hop>0;p.x-=hop;drawCat(p);p.x+=hop;if(p.yellow){x.fillStyle='#ffd400';x.fillRect(p.x+13,p.y-24,7,10)}});
@@ -651,7 +651,7 @@ function draw(){
  // la palla è un gomitolo
  circle(ball.x,ball.y,6,'#0004');
  const bx=ball.x-(ball.z||0)*.6*(me&&me.t?-1:1),by=ball.y;
- if(ball.fire&&ball.zz){ZT.push([bx,by]);if(ZT.length>16)ZT.shift();['#fff','#ffd400','#ff7a00','#ff2a00','#ffd400'].forEach((f,i)=>{x.strokeStyle=f;x.lineWidth=i?4:3;x.beginPath();ZT.forEach(([a,b],j)=>{const o=j===ZT.length-1?0:(j%2?1:-1)*(6+i*9)*(i%2?1:-1);x.lineTo(a+o,b+o*.35)});x.stroke()})}else ZT=[];
+ if(ball.fire&&ball.zz){ZT.push([bx,by]);if(ZT.length>16)ZT.shift();['#ff2a00','#ffd400'].forEach((f,i)=>{x.strokeStyle=f;x.lineWidth=3;x.beginPath();ZT.forEach(([a,b],j)=>{const o=j===ZT.length-1?0:(j%2?1:-1)*(7+i*6)*(i%2?1:-1);x.lineTo(a+o,b+o*.35)});x.stroke()})}else ZT=[];
  const nk=ball.fire&&ball.nk>15?ball.nk:0;if(nk)newTrail(bx,by,nk);else BT=[];
  if(!nk&&(ball.fire||spShot&&!ball.own)){circle(bx,by,19,'#ff7a0099');circle(bx,by,14,'#ffd400cc')}
  soccer(bx,by,9.5);
