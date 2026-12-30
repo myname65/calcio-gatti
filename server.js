@@ -20,7 +20,7 @@ server.on('upgrade',(q,s)=>{
  for(const k in peers)s.write(frame(JSON.stringify({id:k,p:peers[k]})));
  let buf=Buffer.alloc(0);
  s.on('data',d=>{
-  buf=Buffer.concat([buf,d]);if(buf.length>40000)return s.destroy();
+  buf=Buffer.concat([buf,d]);if(buf.length>500000)return s.destroy();
   while(buf.length>=6){
    let n=buf[1]&127,o=2;if(n===126){if(buf.length<8)return;n=buf.readUInt16BE(2);o=4}else if(n===127)return s.destroy();
    if(buf.length<o+4+n)return;

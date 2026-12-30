@@ -178,7 +178,7 @@ function runCmd(c){const n=c.to,p=cats[n];if(!p||!(n>=0&&n<8))return;
  if(c.t==='buff')A.buf[n+c.k]=c.v;
  if(c.t==='move'){spec[n]=c.v;spec2[n]=0;ss[n]=0;energy[n]=10;A.bot[n]=1}
  if(c.t==='spirit'){const i=n%4,q=c.v;ss[n]=i===0&&q===3?4:i&&q===4?3:q;red[n]=1;energy[n]=10;A.bot[n]=1}}
-function send(){if(room)room.presence({me:me&&{t:me.t,i:me.i,n:prof.n,m:prof.m,sk:prof.s,tr:prof.t},inp,host:hostAt||null,cmd:CMD}).catch(()=>{})}
+function send(){if(room)room.presence({me:me&&{t:me.t,i:me.i,n:prof.n,m:prof.m,sk:prof.s,tr:prof.t},inp:{...inp,k:Math.round(performance.now())},host:hostAt||null,cmd:CMD}).catch(()=>{})}
 const peers=()=>room?room.peers():[];
 const hostPeer=()=>peers().filter(p=>p.presence.host&&(p.sameTab||!p.presence.seen||Date.now()-p.presence.seen<4000)).sort((a,b)=>b.presence.host-a.presence.host)[0];
 function roleRank(t,i,mine){let m=mine?prof.m:0;if(!mine){const q=peers().find(q=>{const a=q.presence.me;return a&&a.t===t&&a.i===i});if(q)m=q.presence.me.m}return m?`<span class="rk" style="color:${rank(m).c}">${rank(m).n}</span>`:''}
@@ -241,7 +241,7 @@ function humans(){
  for(const[id,pr]of list){
   const m=pr.me,i=pr.inp;if(!m||!i)continue;
   const r=remote[id]||(remote[id]={n:i.n,kick:0,act:''});
-  r.t=m.t;r.i=m.i;r.ax=+i.ax||0;r.ay=+i.ay||0;r.dx=+i.dx||0;r.dy=+i.dy||0;
+  if(i.k!==r.k){r.k=i.k;r.at=performance.now()}r.t=m.t;r.i=m.i;r.ax=+i.ax||0;r.ay=+i.ay||0;r.dx=+i.dx||0;r.dy=+i.dy||0;
   if(i.n!==r.n){r.n=i.n;r.act=i.a;r.c=i.c;r.pw=i.pw;r.kick=.3}
   if(!now.some(q=>q.t===r.t&&q.i===r.i))now.push(r)
  }
@@ -282,7 +282,7 @@ function controller(){
  onkeyup=e=>{if(e.key.startsWith('Arrow')){held[e.key]=0;keyAim()}}
 }
 const r0=Math.round;
-const pack=()=>({ts:r0(performance.now()),o:cats.indexOf(ball.own),st:set?cats.indexOf(set.k):-1,z:freeze>0||wheel>0||pause>0?1:0,rk:rk?1:0,on,n:names,s:score,l:Math.ceil(left),ha:half,g:golden,m:msg,b:[r0(ball.x),r0(ball.y),r0(ball.z||0)],c:cats.map(p=>[r0(p.x),r0(p.y),+(p.fx||0).toFixed(1),+(p.fy||0).toFixed(1),p.dpose>0?1:0,p.out?1:0,p.yellow||0,p.h?1:0,p.ax||0,p.ay||0,p.dash>0?1:0,p.spose>0?1:0,p.kpose>0?1:0,p.ppose>0?1:0,p.slow>0?1:0,p.bike>0?+p.bike.toFixed(2):0]),e:energy.map(Math.floor),p:spec,p2:spec2,ss,rd:red,bs:boost,sh:spShot,a:an,res,cu:cup,w:Math.max(0,Math.ceil(wheel)),f:ball.fire?1:0,k:ball.fire?ball.nk|0:0,zz:ball.fire&&ball.zz?1:0});
+const pack=()=>({q:Object.fromEntries(pads.map(r=>[r.t*4+r.i,[r.k,r0(performance.now()-r.at)]])),ts:r0(performance.now()),o:cats.indexOf(ball.own),st:set?cats.indexOf(set.k):-1,z:freeze>0||wheel>0||pause>0?1:0,rk:rk?1:0,on,n:names,s:score,l:Math.ceil(left),ha:half,g:golden,m:msg,b:[r0(ball.x),r0(ball.y),r0(ball.z||0)],c:cats.map(p=>[r0(p.x),r0(p.y),+(p.fx||0).toFixed(1),+(p.fy||0).toFixed(1),p.dpose>0?1:0,p.out?1:0,p.yellow||0,p.h?1:0,p.ax||0,p.ay||0,p.dash>0?1:0,p.spose>0?1:0,p.kpose>0?1:0,p.ppose>0?1:0,p.slow>0?1:0,p.bike>0?+p.bike.toFixed(2):0]),e:energy.map(Math.floor),p:spec,p2:spec2,ss,rd:red,bs:boost,sh:spShot,a:an,res,cu:cup,w:Math.max(0,Math.ceil(wheel)),f:ball.fire?1:0,k:ball.fire?ball.nk|0:0,zz:ball.fire&&ball.zz?1:0});
 function unpack(d){
  on=d.on;names=d.n;score=d.s;left=d.l;half=d.ha;golden=d.g;msg=d.m;ball={x:d.b[0],y:d.b[1],z:d.b[2],fire:d.f,nk:d.k,zz:d.zz};energy=d.e||energy;spec=d.p||spec;spec2=d.p2||spec2;ss=d.ss||ss;red=d.rd||red;boost=d.bs||boost;spShot=d.sh;an=d.a;res=d.res;wheel=d.w;
  cats=d.c.map((a,k)=>{const t=k>>2,i=k%4;return{x:a[0],y:a[1],fx:a[2],fy:a[3],dpose:a[4],spose:a[11],kpose:a[12],ppose:a[13],slow:a[14],bike:a[15],out:a[5],yellow:a[6],h:a[7],ax:a[8],ay:a[9],dash:a[10],team:t,i,col:FUR[(i+t)%4]}})
@@ -1026,18 +1026,19 @@ function animate(t){
  if(u<.1){x.globalAlpha=1-u*10;x.fillStyle='#fff';x.fillRect(-150,100,900,600);x.globalAlpha=1}
  x.restore()
 }
-let jit=40,lag=80,lastD=null,buf=[],clk=null,pred=null,hist=[],corr=[0,0];
+let jit=40,lag=80,lastD=null,buf=[],clk=null,pred=null,hist=[],corr=[0,0],rtt=140;
 function receive(d){
  const n=performance.now(),o=n-d.ts;clk=clk===null||o<clk||o>clk+1000?o:clk+.3;jit=Math.max(Math.min(o-clk,150),jit*.98);
  if(buf.length&&d.ts<buf[buf.length-1].ts)buf=[];
  unpack(d);buf.push({ts:d.ts,c:cats.map(q=>[q.x,q.y]),b:[ball.x,ball.y]});if(buf.length>12)buf.shift();
  const m=me?me.t*4+me.i:-1,v=cats[m];if(!v){pred=null;return}
+ const ak=d.q&&d.q[m];if(ak&&ak[0]){const s=n-ak[0]-ak[1];if(s>0&&s<1000)rtt+=(s-rtt)*.1}
  if(!pred||d.z||d.st===m){pred=[v.x,v.y];hist=[];corr=[0,0];return}
- const h=[...hist].reverse().find(q=>q[0]<=n-140)||hist[0]||[0,...pred],ex=v.x-h[1],ey=v.y-h[2];
+ const h=[...hist].reverse().find(q=>q[0]<=n-rtt)||hist[0]||[0,...pred],ex=v.x-h[1],ey=v.y-h[2];
  if(Math.hypot(ex,ey)>130){pred=[v.x,v.y];hist=[];corr=[0,0]}else corr=[ex,ey]
 }
 function smooth(dt){
- const l=buf[buf.length-1],n=performance.now(),rt=n-clk-(lag+=(Math.max(45,Math.min(150,jit+35))-lag)*.05);let a=buf[0],b=l;
+ const l=buf[buf.length-1],n=performance.now(),rt=n-clk-(lag+=(Math.max(50,Math.min(200,jit+40))-lag)*.05);let a=buf[0],b=l;
  for(let k=buf.length-1;k>0;k--)if(buf[k-1].ts<=rt){a=buf[k-1];b=buf[k];break}
  const f=Math.max(0,Math.min(1.5,(rt-a.ts)/((b.ts-a.ts)||1))),mix=(u,v)=>Math.abs(v-u)>150?v:u+(v-u)*f;
  cats.forEach((q,i)=>{q.x=mix(a.c[i][0],b.c[i][0]);q.y=mix(a.c[i][1],b.c[i][1])});ball.x=mix(a.b[0],b.b[0]);ball.y=mix(a.b[1],b.b[1]);
@@ -1045,7 +1046,7 @@ function smooth(dt){
  const sp=(q.dash>0?300:q.slow?127:230)*.8*(lastD.o===m&&!(q.dash>0)?.85:1),w=Math.min(1,dt*5),cx=corr[0]*w,cy=corr[1]*w;
  pred=[Math.max(18,Math.min(W-18,pred[0]+(q.gk&&q.dpose>0?0:inp.dx*sp*dt)+cx)),Math.max(18,Math.min(H-18,pred[1]+(q.gk&&q.dpose>0?0:inp.dy*sp*dt)+cy))];
  corr=[corr[0]-cx,corr[1]-cy];for(const h of hist){h[1]+=cx;h[2]+=cy}
- hist.push([n,...pred]);if(hist.length>60)hist.shift();
+ hist.push([n,...pred]);if(hist.length>150)hist.shift();
  q.x=pred[0];q.y=pred[1];if(inp.dx||inp.dy){q.fx=inp.dx;q.fy=inp.dy}
  if(lastD.o===m){ball.x=q.x+q.fx*19;ball.y=q.y+q.fy*19}
 }
@@ -1188,14 +1189,14 @@ function rankUp(){
  rkText=`${d>=0?'+':''}${d} punti · ${badge(prof.m)}${rank(prof.m).n!==old?(won?' ▲ PROMOSSO!':' ▼ retrocesso'):''}`
 }
 function netRoom(){
- const id=Math.random().toString(36).slice(2);let all={},mine={},dirty=false,ws;
- const flush=()=>{if(!dirty||!ws||ws.readyState!==1||ws.bufferedAmount>6000)return;dirty=false;ws.send(JSON.stringify(mine))};
+ const id=Math.random().toString(36).slice(2);let all={},mine={},dirty=false,ws,sent=0;
+ const flush=()=>{if(!dirty||!ws||ws.readyState!==1||ws.bufferedAmount>6000)return;dirty=false;sent=performance.now();ws.send(JSON.stringify(mine))};
  const open=()=>{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?id='+id+'&room='+code);
   ws.onopen=()=>{all={};all[id]=mine;dirty=true;flush()};
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.gone)delete all[m.gone];else if(m.id!==id){m.p.seen=Date.now();all[m.id]=m.p}};
   ws.onclose=()=>setTimeout(open,1000)};
- open();setInterval(flush,33);
- return{presence(p){Object.assign(mine,p);all[id]=mine;dirty=true;if(!p.s)flush();return Promise.resolve()},peers:()=>Object.keys(all).sort().map(k=>({peer:k,sameTab:k===id,presence:all[k]}))}
+ open();setInterval(()=>{if(performance.now()-sent>=45)flush()},33);
+ return{presence(p){Object.assign(mine,p);all[id]=mine;dirty=true;if(!p.s||performance.now()-sent>=30)flush();return Promise.resolve()},peers:()=>Object.keys(all).sort().map(k=>({peer:k,sameTab:k===id,presence:all[k]}))}
 }
 if(!window.claude&&typeof location!=='undefined'&&location.protocol.startsWith('http')){home();hello();setInterval(hello,4000)}
 if(window.claude)claude.use('room').then(r=>{if(r){room=r;view='';send()}});
