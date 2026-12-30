@@ -153,7 +153,7 @@ function reset(){
 }
 const ROLE=['Portiere','Ala sinistra','Ala destra','Attaccante'];
 const SPEC=['Niente','Razzo','A giro','Spirale','Spezzata','Doppia spezzata','Boomerang','Super passaggio','Arcobaleno','Teletrasporto','','','','Turbo','Salto ombra','Fantasma'];
-const NEW=[['Meteora',1,'#c0392b'],['Cometa blu',2,'#2471ff'],['Vortice',3,'#16a085'],['Fulmine',4,'#f1c40f'],['Zig zag',5,'#e67e22'],['Elastico',6,'#8e44ad'],['Artiglio',1,'#d81b60'],['Passaggio stellare',7,'#00bcd4'],['Ponte di luce',8,'#ff7043'],['Varco magico',9,'#7e57c2'],['Muro di zampe',10,'#546e7a','Scivolata roccia'],['Super miao',11,'#ffb300','Uragano'],['Buco nero',12,'#311b92','Scivolata ombra'],['Scatto felino',13,'#43a047'],['Balzo lunare',14,'#3949ab']];
+const NEW=[];
 NEW.forEach(n=>SPEC.push(n[0]));const base=v=>v<16?v:NEW[v-16][1];
 const sname=(k,i)=>k>15?(i&&NEW[k-16][3]||NEW[k-16][0]):k>=10&&k<=12?(i?['Super scivolata','Tornado','Scivolata lampo']:['Super parata','Gatto gigante','Calamita'])[k-10]:SPEC[k];
 const HUE=['#667','#ff6a00','#2f9e5b','#8a4fd0','#d9a400','#d9731a','#0e8f9c','#3b6cf6','#e8404f','#b5367a','#557','#279','#c92','#e55','#46c','#777'];NEW.forEach(n=>HUE.push(n[2]));
@@ -200,7 +200,7 @@ function lobby(){
 }
 const pairs=c_=>[[c_.t[0],c_.t[1]],[c_.t[2],c_.t[3]],[c_.r[0],c_.r[1]]];
 function bracket(c_){const nx=c_.r.findIndex(v=>!v);return '<div class="br">'+pairs(c_).map((m,k)=>`<div class="m${k===nx?' now':''}"><small>${k<2?'Semifinale '+(k+1):'FINALE'}</small>`+m.map(n=>`<b class="${n&&c_.r[k]===n?'w':''}">${n?esc(n):'?'}</b>`).join('')+'</div>').join('')+(c_.r[2]?`<p>🏆 ${esc(c_.r[2])}</p>`:'')+'</div>'}
-function play(n,cb){energy.fill(0);ss.fill(0);red.fill(0);boost.fill(0);HL=30;an=null;freeze=0;spec=spec.map(()=>Math.floor(Math.random()*31));spec=spec.map((v,n)=>n%4===0&&Math.random()<.55?[10,11,12,26,27,28][Math.floor(Math.random()*6)]:v);spec2=spec2.map(()=>0);
+function play(n,cb){energy.fill(0);ss.fill(0);red.fill(0);boost.fill(0);HL=30;an=null;freeze=0;spec=spec.map(()=>Math.floor(Math.random()*16));spec=spec.map((v,n)=>n%4===0&&Math.random()<.55?[10,11,12][Math.floor(Math.random()*3)]:v);spec2=spec2.map(()=>0);
  spec.forEach((v,n)=>{if(Math.random()<.08){const a=n%4===0&&Math.random()<.7?10+Math.floor(Math.random()*3):1+Math.floor(Math.random()*15);let b;do b=1+Math.floor(Math.random()*15);while(group(b)===group(a));spec[n]=a;spec2[n]=b;if(Math.random()<.25){let q=1+Math.floor(Math.random()*5);if(n%4===0&&q===3)q=4;if(n%4&&q===4)q=3;const r=[[7,3],[1,6],[10,3],[10,3],[13,3]][q-1];ss[n]=q;spec[n]=r[0]+Math.floor(Math.random()*r[1]);spec2[n]=0}}});wheel=9;names=n;done=cb;pads=[];remote={};score=[0,0];left=60;half=1;golden=false;pause=0;cats=[];kickoff(0);on=true;A.pend.splice(0).forEach(f=>f())}
 function hud(){$('score').textContent=`${names[0]} ${score[0]} – ${score[1]} ${names[1]}`;$('time').textContent=golden?'Golden gol':half+'° t. '+Math.ceil(left)+' s'}
 function end(){
@@ -1100,7 +1100,7 @@ function adminUI(){
   const cmd=(t,v,k)=>{CMD={id:Math.random().toString(36).slice(2),t,v,k,to:A.to};send()};
   let d=row('A quale giocatore');for(let n=0;n<8;n++)add(d,(A.to===n?'✅ ':'')+(n<4?'Rosso ':'Blu ')+ROLE[n%4],()=>{A.to=n;remote_()});
   d=row('Potenziamenti');for(const[k,l]of[['en','Energia infinita'],['fast','Super velocità'],['pow','Super tiro'],['wall','Portiere imbattibile'],['mag','Palla magnete']]){const id=A.to+k;add(d,l+(A.buf[id]?': SÌ':': NO'),()=>{A.buf[id]=A.buf[id]?0:1;cmd('buff',A.buf[id],k);remote_()})}
-  d=row('Mossa speciale');for(let v=1;v<31;v++)add(d,sname(v,A.to%4),()=>{cmd('move',v);close()});
+  d=row('Mossa speciale');for(let v=1;v<16;v++)add(d,sname(v,A.to%4),()=>{cmd('move',v);close()});
   d=row('Spirito');for(let q=1;q<6;q++)add(d,'Spirito '+q,()=>{cmd('spirit',q);close()});
  }
  function panel(){
@@ -1117,7 +1117,7 @@ function adminUI(){
   d=row('A chi dare le mosse');
   for(let n=-1;n<8;n++){const b=add(d,(A.to===n?'✅ ':'')+(n<0?'A me':(n<4?'Rosso ':'Blu ')+ROLE[n%4]),()=>{A.to=n;panel()})}
   d=row('Dai una mossa speciale');
-  for(let v=1;v<31;v++){const i=me?me.i:1;add(d,sname(v,i),give(v))}
+  for(let v=1;v<16;v++){const i=me?me.i:1;add(d,sname(v,i),give(v))}
   d=row('Mossa spirito (barra rossa piena)');
   for(let q=1;q<6;q++)add(d,'Spirito '+q,later(()=>{if(!me)return;const n=A.to<0?me.t*4+me.i:A.to,i=n%4;ss[n]=i===0&&q===3?4:i&&q===4?3:q;A.bot[n]=1;red[n]=1;energy[n]=10;close()}));
   d=row('Classificata');
@@ -1155,7 +1155,7 @@ function home(){
  view='home';const inv=(new URLSearchParams(location.search||'').get('s')||'').toUpperCase();
  menu(`<div class="stars"></div><div class="prof">${icon(prof.m,44)}<div><input id="nm" maxlength="10" placeholder="IL TUO NOME" value="${esc(prof.n)}"><small>${rank(prof.m).n}<br>🏆 ${prof.m} · ${prof.w}V ${prof.l}P</small></div></div>
  <div class="side"><button id="bf">👥 AMICI</button><button id="bg">🏅 GRADI</button><button id="bs">🛒 SHOP 🪙${prof.c||0}</button></div>
- <div class="hero"><img id="hero" alt=""><h1>CALCIO<br>DEI GATTI</h1><small>v6</small></div>
+ <div class="hero"><img id="hero" alt=""><h1>CALCIO<br>DEI GATTI</h1></div>
  <div class="join"><input id="cd" maxlength="4" placeholder="CODICE" value="${esc(inv)}" autocapitalize="characters"><button id="bj">ENTRA</button></div>
  <div class="play"><button id="br">CLASSIFICATA</button><button id="ba">AMICHEVOLE</button></div>`);
  $('menu').className='home';let hf=0;const anim_=()=>{const el=$('hero');if(!el||view!=='home')return;hf++;const joy=hf%40>30,im=rig(FUR[0],0,'f',joy?'joy':'idle',joy?hf&1:hf&7);if(im.toDataURL){el.src=im.toDataURL();setTimeout(anim_,160)}};anim_();
