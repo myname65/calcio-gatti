@@ -307,7 +307,7 @@ function restart(label,t,bx,by,direct){spShot=null;ball.fire=ball.zz=0;
  pads.forEach(p=>p.kick=0)
 }
 function kickoff(t){spShot=null;reset();ball.fire=ball.zz=0;set=null;restart('Calcio d’inizio',t,300,450)}
-function shoot(p,tx,ty,f){ball.nk=0;ball.zz=0;const k_=p.team*4+p.i;if(has(p,'pow'))f*=2.5;if(ss[k_]===(ty<=40||ty>=H-40?2:1))f*=boost[k_]>0?1.3:1;ball.lob=0;ball.fire=0;ball.own=null;p.cool=.5;const g=Math.hypot(tx-ball.x,ty-ball.y)||1;ball.vx=(tx-ball.x)/g*f;ball.vy=(ty-ball.y)/g*f}
+function shoot(p,tx,ty,f){ball.np=null;ball.nk=0;ball.zz=0;const k_=p.team*4+p.i;if(has(p,'pow'))f*=2.5;if(ss[k_]===(ty<=40||ty>=H-40?2:1))f*=boost[k_]>0?1.3:1;ball.lob=0;ball.fire=0;ball.own=null;p.cool=.5;const g=Math.hypot(tx-ball.x,ty-ball.y)||1;ball.vx=(tx-ball.x)/g*f;ball.vy=(ty-ball.y)/g*f}
 const goalShot=p=>(p.kpose=.45,0)||shoot(p,300+(Math.random()-.5)*170,p.team?H:0,620);
 let hold=null,res=null,resSeen=0,resId=0;
 const REACH=[G*.288,G*.384,G*.48],SUPER=G*.576,PW=[156,330,528],level=ms=>ms<280?0:ms<600?1:2;
@@ -317,6 +317,14 @@ function passTarget(p,ax,ay,pw){
   const dx=m?m.x-ball.x:0,dy=m?m.y-ball.y:d_,g=Math.hypot(dx,dy)||1;fx=dx/g;fy=dy/g}
  return{x:Math.max(12,Math.min(W-12,ball.x+fx*D)),y:Math.max(12,Math.min(H-12,ball.y+fy*D))}
 }
+function aimPass(p,tx,ty,special){
+ const d=dirOf(p.team),gy=p.team?H:0,lim=Math.max(line(p.team),ball.y*d,450*d),all=cats.filter(q=>q!==p&&q.team===p.team&&!q.out),ok=all.filter(q=>q.y*d<=lim),ms=ok.length?ok:all;
+ if(!ms.length)return null;
+ const dx=tx-ball.x,dy=ty-ball.y,L=dx*dx+dy*dy||1,near=q=>Math.hypot(q.x-tx,q.y-ty),path=q=>{const u=Math.max(0,Math.min(1.25,((q.x-ball.x)*dx+(q.y-ball.y)*dy)/L));return Math.hypot(q.x-ball.x-dx*u,q.y-ball.y-dy*u)};
+ const u=dy?(gy-ball.y)/dy:-1,gx=ball.x+dx*u;
+ if(u>0&&u<1.6&&gx>185&&gx<415)return[...ms].sort((a,b)=>near(a)-near(b))[0];
+ if(special){const m=ms.filter(q=>Math.min(path(q),near(q))<=80).sort((a,b)=>Math.min(path(a),near(a))-Math.min(path(b),near(b)))[0];if(m)return m}
+ return null}
 function play_(p,act,free){
  {const isPass=act==='pass'||act==='lob'||act==='super'&&p.h&&(p.h.c==='pass'||p.h.c==='lob');p.kpose=isPass?0:.45;p.ppose=isPass?.45:0}
  if(p.h){p.fx=p.h.ax||0;p.fy=p.h.ay||0}
@@ -328,16 +336,16 @@ function play_(p,act,free){
  const m=cats.filter(q=>q!==p&&q.team===p.team&&!q.out).sort((a,b)=>score_(b)-score_(a))[0];
  const near=m&&((m.x-p.x)*fx+(m.y-p.y)*fy)/(Math.hypot(m.x-p.x,m.y-p.y)||1)>.85;
  const tx=near?m.x:ball.x+fx*300,ty=near?m.y:ball.y+fy*300,d=Math.hypot(tx-ball.x,ty-ball.y);
- if(p.h&&(act==='pass'||act==='lob')){const g=passTarget(p,p.h.ax,p.h.ay,p.h.pw||0),D=Math.hypot(g.x-ball.x,g.y-ball.y);
-  if(act==='lob'){const T=.5+D/800;shoot(p,g.x,g.y,D*.2877/(1-Math.pow(.75,T)));ball.vz=450*T;ball.lob=1}else shoot(p,g.x,g.y,D*1.08);return}
- if(act==='superpass'){const q=p.sq;shoot(p,tx,ty,q===8?d/1.1/.75:900);if(q===8)ball.vz=520;if(q===9){ball.x=tx-ball.vx*.03;ball.y=ty-ball.vy*.03}ball.fire=q;ball.nk=p.nk;ball.age=0;ball.a=Math.atan2(ball.vy,ball.vx);an={k:'passa',nk:p.nk,id:++anId,c:p.col,t:p.team,s:q};freeze=4.2}
- else if(act==='lob'){const T=Math.max(.6,Math.min(1.3,d/330));shoot(p,tx,ty,d/T/.75);ball.vz=450*T;ball.lob=1}
- else shoot(p,tx,ty,Math.min(560,140+d*.95)*1.2)
+ if(p.h&&(act==='pass'||act==='lob')){const g=passTarget(p,p.h.ax,p.h.ay,p.h.pw||0),m_=aimPass(p,g.x,g.y);if(m_){g.x=m_.x;g.y=m_.y}const D=Math.hypot(g.x-ball.x,g.y-ball.y);
+  if(act==='lob'){const T=.5+D/800;shoot(p,g.x,g.y,D*.2877/(1-Math.pow(.75,T)));ball.vz=450*T;ball.lob=1}else shoot(p,g.x,g.y,m_?Math.min(520,180+D*.95)*1.2:D*1.08);ball.np=p;return}
+ if(act==='superpass'){const q=p.sq,m_=aimPass(p,tx,ty,true),ax=m_?m_.x:tx,ay=m_?m_.y:ty;shoot(p,ax,ay,q===8?Math.hypot(ax-ball.x,ay-ball.y)/1.1/.75:900);ball.np=p;if(q===8)ball.vz=520;if(q===9){ball.x=ax-ball.vx*.03;ball.y=ay-ball.vy*.03}ball.fire=q;ball.nk=p.nk;ball.age=0;ball.a=Math.atan2(ball.vy,ball.vx);an={k:'passa',nk:p.nk,id:++anId,c:p.col,t:p.team,s:q};freeze=4.2}
+ else{const m_=aimPass(p,tx,ty),ax=m_?m_.x:tx,ay=m_?m_.y:ty,e=Math.hypot(ax-ball.x,ay-ball.y);
+  if(act==='lob'){const T=Math.max(.6,Math.min(1.3,e/330));shoot(p,ax,ay,e/T/.75);ball.vz=450*T;ball.lob=1}else shoot(p,ax,ay,Math.min(560,140+e*.95)*1.2);ball.np=p}
 }
 function take(p){if(ball.own&&ball.own!==p)ball.own.cool=1;if(!touch(p))return false;ball.own=p;ball.fire=0;p.hold=0;return true}
 function touch(p,free){
  if(off.includes(p)){restart('Fuorigioco',1-p.team,p.x,p.y);return false}
- lastT=p.team;lastCat=p;
+ lastT=p.team;lastCat=p;ball.np=null;
  const d=dirOf(p.team),l=line(p.team);
  off=free?[]:cats.filter(q=>q!==p&&q.team===p.team&&!q.out&&q.y*d>450*d&&q.y*d>ball.y*d&&q.y*d>l);
  return true
@@ -360,7 +368,7 @@ function botBall(p,d){
  let best=null,bs=press<55?-80:60;
  for(const m of cats){if(m===p||m.team!==p.team||m.gk||m.out)continue;const g=Math.hypot(m.x-p.x,m.y-p.y),adv=(m.y-p.y)*d;if(g<60||g>380||adv+p.y*d>off)continue;
   const free=near_(m.x,m.y,p.team),open=lane(p,m,p.team)>34,over=!open&&free>70&&g>150,v=adv*.8+Math.min(free,120)+(open?60:over?10:-200);if(v>bs){bs=v;best=m;high=over}}
- if(best){p.ppose=.45;p.fx=(best.x-p.x);p.fy=(best.y-p.y);const g=Math.hypot(best.x-p.x,best.y-p.y);if(high){const T=Math.max(.6,Math.min(1.3,g/330));shoot(p,best.x,best.y,g/T/.75);ball.vz=450*T;ball.lob=1}else shoot(p,best.x,best.y,Math.min(520,180+g*.95)*1.2)}
+ if(best){p.ppose=.45;p.fx=(best.x-p.x);p.fy=(best.y-p.y);const g=Math.hypot(best.x-p.x,best.y-p.y);if(high){const T=Math.max(.6,Math.min(1.3,g/330));shoot(p,best.x,best.y,g/T/.75);ball.vz=450*T;ball.lob=1}else shoot(p,best.x,best.y,Math.min(520,180+g*.95)*1.2);ball.np=p}
 }
 function step(dt){
  if(pause>0){pause-=dt;if(pause<=0){if(golden&&score[0]!==score[1])end();else kickoff(1-lastT)}return}
@@ -492,6 +500,8 @@ function step(dt){
   if(!ball.own&&d<16&&d>0&&ball.z<60){const nx=dx/d,ny=dy/d,v=ball.vx*nx+ball.vy*ny;ball.x=px+nx*16;ball.y=py+ny*16;if(v<0){ball.fire=0;ball.vx-=1.8*v*nx;ball.vy-=1.8*v*ny}}
  }
  const top=ball.y<10,bot=ball.y>H-10;
+ const np=ball.np;
+ if(np&&!ball.own&&(np.team?bot:top)&&ball.x>200&&ball.x<400&&ball.z<55){const m=cats.filter(q=>q!==np&&q.team===np.team&&!q.out).sort((a,b)=>dist(a)-dist(b))[0]||np;ball.np=null;ball.fire=0;ball.z=ball.vz=ball.vx=ball.vy=0;ball.x=m.x;ball.y=m.y;take(m);return}
  if((top||bot)&&ball.x>200&&ball.x<400&&ball.z<55){const t=top?0:1;score[t]++;lastT=t;msg='Gol di '+names[t]+'!';pause=6.4;an={k:'gol',id:++anId,t};off=[];hud()}
  else if(top||bot){
   const def=top?1:0,l=ball.x<300;
